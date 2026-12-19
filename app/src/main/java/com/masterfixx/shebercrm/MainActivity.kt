@@ -1,6 +1,9 @@
 package com.masterfixx.shebercrm
 
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import com.masterfixx.shebercrm.ui.permissions.NotificationPermissionRequest
 import android.util.Log
@@ -27,7 +30,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settingsViewModel: SettingsViewModel = koinViewModel()
             val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
-            SheberCRMTheme(darkTheme = settings.themeMode.isDark()) {
+            val darkTheme = settings.themeMode.isDark()
+            // Status/navigation bar icons follow the app theme (not only the system one),
+            // so they stay readable when the user picks a theme in Settings.
+            DisposableEffect(darkTheme) {
+                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose { }
+            }
+            SheberCRMTheme(darkTheme = darkTheme) {
                 val authViewModel: LoginViewModel = koinViewModel()
                 val analytics: AnalyticsTracker = koinInject()
                 val authState by authViewModel.uiState.collectAsStateWithLifecycle()

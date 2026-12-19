@@ -1,3 +1,126 @@
 <resources>
-    <string name="app_name">sheberCRM</string>
+    <string name="app_name">Sheber CRM</string>
+
+    <!-- Common -->
+    <string name="action_back">Назад</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_settings">Настройки</string>
+    <string name="action_sign_out">Выйти</string>
+    <string name="cd_add_favorite">Добавить в избранное</string>
+    <string name="cd_remove_favorite">Убрать из избранного</string>
+
+    <!-- Lead statuses -->
+    <string name="status_new">Новая</string>
+    <string name="status_in_progress">В работе</string>
+    <string name="status_installed">Установлено</string>
+
+    <!-- Lead list -->
+    <string name="leads_title">Заявки</string>
+    <string name="leads_summary">Всего %1$d · новых %2$d · в работе %3$d</string>
+    <string name="tab_my_leads">Мои заявки</string>
+    <string name="tab_api_contacts">Контакты API</string>
+    <string name="search_hint">Поиск по имени или адресу</string>
+    <string name="cd_clear_search">Очистить поиск</string>
+    <string name="filter_all">Все</string>
+    <string name="filter_favorites">Избранные</string>
+    <string name="fab_new_lead">Новая заявка</string>
+    <string name="lead_cameras_and_address">%1$d кам. · %2$s</string>
+    <string name="leads_empty_title">Заявок пока нет</string>
+    <string name="leads_empty_message">Нажмите «Новая заявка», чтобы добавить первого клиента.</string>
+    <string name="leads_no_results_title">Ничего не найдено</string>
+    <string name="leads_no_results_message">Измените запрос или фильтр.</string>
+    <string name="favorites_empty_title">Избранных заявок нет</string>
+    <string name="favorites_empty_message">Отметьте заявку сердечком, чтобы она появилась здесь.</string>
+    <string name="leads_error_title">Не удалось загрузить заявки</string>
+
+    <!-- API contacts -->
+    <string name="contacts_note">Демо-пользователи DummyJSON, не реальные клиенты.</string>
+    <string name="contacts_refresh">Обновить</string>
+    <string name="contacts_empty_title">Контактов нет</string>
+    <string name="contacts_empty_message">Нажмите «Обновить», чтобы загрузить их из интернета.</string>
+    <string name="contacts_error_title">Нет данных</string>
+
+    <!-- Lead detail -->
+    <string name="detail_title">Заявка</string>
+    <string name="detail_not_found">Заявка не найдена</string>
+    <string name="detail_not_found_message">Возможно, она уже удалена.</string>
+    <string name="detail_status">Статус</string>
+    <string name="detail_section_client">Клиент</string>
+    <string name="detail_section_object">Объект</string>
+    <string name="detail_section_service">Видеонаблюдение</string>
+    <string name="detail_section_photo">Фото объекта</string>
+    <string name="detail_section_notes">Комментарий</string>
+    <string name="detail_phone">Телефон</string>
+    <string name="detail_created">Создана</string>
+    <string name="detail_object_type">Тип объекта</string>
+    <string name="detail_address">Адрес</string>
+    <string name="detail_cameras">Камеры</string>
+    <string name="detail_camera_type">Тип камер</string>
+    <string name="detail_recorder">Регистратор</string>
+    <string name="cd_delete_lead">Удалить заявку</string>
+    <string name="cd_site_photo">Фото объекта</string>
+    <string name="delete_dialog_title">Удалить заявку?</string>
+    <string name="delete_dialog_message">Заявка будет удалена из облачной базы без возможности восстановления.</string>
+
+    <!-- Add lead -->
+    <string name="add_title">Новая заявка</string>
+    <string name="add_section_client">Клиент</string>
+    <string name="add_section_object">Объект</string>
+    <string name="add_section_service">Видеонаблюдение</string>
+    <string name="add_section_photo">Фото объекта</string>
+    <string name="field_name">Имя клиента</string>
+    <string name="field_phone">Телефон</string>
+    <string name="field_phone_hint">+7 700 000 00 00</string>
+    <string name="field_address">Адрес</string>
+    <string name="field_object_type">Тип объекта</string>
+    <string name="field_camera_type">Тип камер</string>
+    <string name="field_recorder">Регистратор</string>
+    <string name="field_camera_count">Количество камер</string>
+    <string name="cd_decrease_cameras">Уменьшить количество камер</string>
+    <string name="cd_increase_cameras">Увеличить количество камер</string>
+    <string name="photo_hint">Сфотографируйте место установки или оборудование.</string>
+    <string name="photo_take">Сделать фото</string>
+    <string name="photo_retake">Переснять</string>
+    <string name="photo_remove">Удалить фото</string>
+    <string name="add_save">Создать заявку</string>
+    <string name="error_name_required">Введите имя клиента</string>
+    <string name="error_phone_required">Введите номер телефона</string>
+    <string name="error_phone_invalid">Номер должен содержать 10–15 цифр</string>
+    <string name="error_address_required">Введите адрес объекта</string>
+
+    <!-- Login -->
+    <string name="login_subtitle_sign_in">Войдите, чтобы увидеть свои заявки</string>
+    <string name="login_subtitle_sign_up">Создайте аккаунт мастера</string>
+    <string name="field_email">Email</string>
+    <string name="field_password">Пароль</string>
+    <string name="login_sign_in">Войти</string>
+    <string name="login_sign_up">Создать аккаунт</string>
+    <string name="login_switch_to_sign_up">Нет аккаунта? Зарегистрироваться</string>
+    <string name="login_switch_to_sign_in">Уже есть аккаунт? Войти</string>
+    <string name="cd_show_password">Показать пароль</string>
+    <string name="cd_hide_password">Скрыть пароль</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_theme">Тема</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="settings_sort">Сортировка заявок</string>
+    <string name="sort_newest">Сначала новые</string>
+    <string name="sort_name">По имени клиента</string>
+    <string name="sort_status">По статусу</string>
+    <string name="settings_demo">Для демонстрации</string>
+    <string name="settings_simulated_error">Тестовая ошибка загрузки</string>
+    <string name="settings_simulated_error_hint">Показывает экран ошибки на списке заявок</string>
+    <string name="settings_account">Аккаунт</string>
+
+    <!-- Notification permission -->
+    <string name="notifications_denied_title">Уведомления выключены</string>
+    <string name="notifications_denied_message">Без разрешения приложение не сможет сообщать о новых заявках и изменениях статуса. Включить уведомления можно в любой момент.</string>
+    <string name="notifications_allow">Разрешить</string>
+    <string name="notifications_open_settings">Открыть настройки</string>
+    <string name="notifications_not_now">Не сейчас</string>
 </resources>

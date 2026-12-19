@@ -37,12 +37,17 @@ data class LeadListUiState(
     val favoriteIds: Set<Int> = emptySet(),
     val showFavoritesOnly: Boolean = false,
     val sortOrder: LeadSortOrder = LeadSortOrder.NEWEST,
+    /** Counts over all leads (before search/filter), for the summary line under the title. */
+    val totalCount: Int = 0,
+    val newCount: Int = 0,
+    val inProgressCount: Int = 0,
     val isLoading: Boolean = true,
     val simulatedError: Boolean = false,
     val operationError: String? = null,
     val error: String? = null
 ) {
     val isEmpty: Boolean get() = !isLoading && error == null && leads.isEmpty()
+    val hasActiveFilter: Boolean get() = searchQuery.isNotBlank() || selectedStatus != null || showFavoritesOnly
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -78,9 +83,12 @@ class LeadListViewModel(
         filter.copy(
             leads = filtered.sortedWith(sort),
             sortOrder = sort,
+            totalCount = all.size,
+            newCount = all.count { it.status == LeadStatus.NEW },
+            inProgressCount = all.count { it.status == LeadStatus.IN_PROGRESS },
             isLoading = stream is LeadStreamState.Loading,
             error = when {
-                filter.simulatedError -> "Не удалось загрузить заявки (тестовая ошибка)"
+                filter.simulatedError -> "Это тестовая ошибка. Выключите её в настройках, раздел «Для демонстрации»."
                 stream is LeadStreamState.Error -> stream.message
                 else -> null
             }

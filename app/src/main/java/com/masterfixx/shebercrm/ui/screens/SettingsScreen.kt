@@ -1,78 +1,87 @@
 package com.masterfixx.shebercrm.ui.screens
 
 import android.content.res.Configuration
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import com.masterfixx.shebercrm.R
 import com.masterfixx.shebercrm.domain.model.AppSettings
 import com.masterfixx.shebercrm.domain.model.LeadSortOrder
 import com.masterfixx.shebercrm.domain.model.ThemeMode
-import com.masterfixx.shebercrm.ui.components.SectionHeader
+import com.masterfixx.shebercrm.ui.components.Section
+import com.masterfixx.shebercrm.ui.components.SectionDivider
 import com.masterfixx.shebercrm.ui.theme.SheberCRMTheme
 import com.masterfixx.shebercrm.ui.theme.Spacing
 
-private val ThemeMode.label: String
+@get:StringRes
+private val ThemeMode.labelRes: Int
     get() = when (this) {
-        ThemeMode.SYSTEM -> "Как в системе"
-        ThemeMode.LIGHT -> "Светлая"
-        ThemeMode.DARK -> "Тёмная"
+        ThemeMode.SYSTEM -> R.string.theme_system
+        ThemeMode.LIGHT -> R.string.theme_light
+        ThemeMode.DARK -> R.string.theme_dark
     }
 
-private val LeadSortOrder.label: String
+@get:StringRes
+private val LeadSortOrder.labelRes: Int
     get() = when (this) {
-        LeadSortOrder.NEWEST -> "Сначала новые"
-        LeadSortOrder.NAME -> "По имени клиента"
-        LeadSortOrder.STATUS -> "По статусу"
+        LeadSortOrder.NEWEST -> R.string.sort_newest
+        LeadSortOrder.NAME -> R.string.sort_name
+        LeadSortOrder.STATUS -> R.string.sort_status
     }
 
-/** Stateless: settings come in as a value, choices go out as events. Saved by DataStore. */
+/** Stateless: settings come in as values, choices go out as events. Theme and sort are saved by DataStore. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onSortOrderSelected: (LeadSortOrder) -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    simulatedError: Boolean = false,
+    onSimulatedErrorChange: (Boolean) -> Unit = {},
+    onSignOut: () -> Unit = {}
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Настройки") },
+                title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { padding ->
@@ -80,63 +89,99 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(Spacing.md)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
-            OptionsCard(
-                title = "ТЕМА",
-                icon = Icons.Default.Palette,
+            OptionsSection(
+                title = stringResource(R.string.settings_theme),
                 options = ThemeMode.entries,
                 selected = settings.themeMode,
-                label = { it.label },
+                label = { stringResource(it.labelRes) },
                 onSelect = onThemeModeSelected
             )
-            OptionsCard(
-                title = "СОРТИРОВКА ЗАЯВОК",
-                icon = Icons.AutoMirrored.Filled.Sort,
+            OptionsSection(
+                title = stringResource(R.string.settings_sort),
                 options = LeadSortOrder.entries,
                 selected = settings.sortOrder,
-                label = { it.label },
+                label = { stringResource(it.labelRes) },
                 onSelect = onSortOrderSelected
             )
+            Section(stringResource(R.string.settings_demo)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Spacing.touchTarget)
+                        .toggleable(value = simulatedError, onValueChange = onSimulatedErrorChange, role = Role.Switch)
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.settings_simulated_error), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.settings_simulated_error_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    // onCheckedChange = null: the whole row handles the toggle.
+                    Switch(checked = simulatedError, onCheckedChange = null)
+                }
+            }
+            Section(stringResource(R.string.settings_account)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Spacing.touchTarget)
+                        .clickable(onClick = onSignOut, role = Role.Button)
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.Logout,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                    Text(
+                        stringResource(R.string.action_sign_out),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
     }
 }
 
+/** Single-choice list: the selected row shows a check mark in the accent color. */
 @Composable
-private fun <T> OptionsCard(
+private fun <T> OptionsSection(
     title: String,
-    icon: ImageVector,
     options: List<T>,
     selected: T,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
     onSelect: (T) -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(Spacing.md)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.width(Spacing.sm))
-                SectionHeader(title)
-            }
-            Column(Modifier.selectableGroup()) {
-                options.forEach { option ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .selectable(
-                                selected = option == selected,
-                                onClick = { onSelect(option) },
-                                role = Role.RadioButton
-                            ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // onClick = null: the whole row is the touch target and handles the click.
-                        RadioButton(selected = option == selected, onClick = null)
-                        Spacer(modifier = Modifier.width(Spacing.sm))
-                        Text(label(option), style = MaterialTheme.typography.bodyLarge)
+    Section(title) {
+        Column(Modifier.selectableGroup()) {
+            options.forEachIndexed { index, option ->
+                if (index > 0) SectionDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Spacing.touchTarget)
+                        .selectable(
+                            selected = option == selected,
+                            onClick = { onSelect(option) },
+                            role = Role.RadioButton
+                        )
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(label(option), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    if (option == selected) {
+                        Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -147,15 +192,13 @@ private fun <T> OptionsCard(
 @Preview(showBackground = true)
 @Composable
 private fun SettingsScreenPreview() {
-    SheberCRMTheme {
-        SettingsScreen(AppSettings(), {}, {}, {})
-    }
+    SheberCRMTheme { SettingsScreen(AppSettings(), {}, {}, {}) }
 }
 
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun SettingsScreenPreviewDark() {
     SheberCRMTheme(darkTheme = true) {
-        SettingsScreen(AppSettings(themeMode = ThemeMode.DARK), {}, {}, {})
+        SettingsScreen(AppSettings(themeMode = ThemeMode.DARK), {}, {}, {}, simulatedError = true)
     }
 }

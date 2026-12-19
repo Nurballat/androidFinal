@@ -19,6 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.masterfixx.shebercrm.R
 
 /**
  * Requests POST_NOTIFICATIONS (Android 13+) when [shouldRequest] becomes true.
@@ -58,13 +60,8 @@ fun NotificationPermissionRequest(shouldRequest: Boolean, onHandled: () -> Unit)
     if (showRationale) {
         AlertDialog(
             onDismissRequest = { showRationale = false },
-            title = { Text("Уведомления выключены") },
-            text = {
-                Text(
-                    "Без разрешения приложение не сможет сообщать о новых заявках и " +
-                        "изменениях статуса. Вы можете включить уведомления в любой момент."
-                )
-            },
+            title = { Text(stringResource(R.string.notifications_denied_title)) },
+            text = { Text(stringResource(R.string.notifications_denied_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     showRationale = false
@@ -76,10 +73,16 @@ fun NotificationPermissionRequest(shouldRequest: Boolean, onHandled: () -> Unit)
                     } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                }) { Text(if (permanentlyDenied) "Открыть настройки" else "Разрешить") }
+                }) {
+                    Text(
+                        stringResource(
+                            if (permanentlyDenied) R.string.notifications_open_settings else R.string.notifications_allow
+                        )
+                    )
+                }
             },
             dismissButton = {
-                TextButton(onClick = { showRationale = false }) { Text("Не сейчас") }
+                TextButton(onClick = { showRationale = false }) { Text(stringResource(R.string.notifications_not_now)) }
             }
         )
     }
