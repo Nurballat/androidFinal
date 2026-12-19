@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +47,7 @@ fun LeadListScreen(
     onSimulatedErrorChange: (Boolean) -> Unit,
     onLeadClick: (Int) -> Unit,
     onAddClick: () -> Unit,
+    onSettingsClick: () -> Unit = {},
     onSignOut: () -> Unit = {},
     onOperationErrorShown: () -> Unit = {}
 ) {
@@ -69,6 +71,9 @@ fun LeadListScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(Icons.Default.Settings, contentDescription = "Настройки")
+                    }
                     TextButton(onClick = onSignOut) { Text("Выйти") }
                 }
             )

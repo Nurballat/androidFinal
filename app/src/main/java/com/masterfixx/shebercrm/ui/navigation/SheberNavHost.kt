@@ -13,6 +13,8 @@ import androidx.navigation.navArgument
 import com.masterfixx.shebercrm.ui.screens.AddLeadScreen
 import com.masterfixx.shebercrm.ui.screens.LeadDetailScreen
 import com.masterfixx.shebercrm.ui.screens.LeadListScreen
+import com.masterfixx.shebercrm.ui.screens.SettingsScreen
+import com.masterfixx.shebercrm.presentation.settings.SettingsViewModel
 import com.masterfixx.shebercrm.ui.viewmodel.LeadListViewModel
 import com.masterfixx.shebercrm.presentation.RemoteContactsViewModel
 import com.masterfixx.shebercrm.ui.viewmodel.AddLeadViewModel
@@ -20,6 +22,7 @@ import com.masterfixx.shebercrm.ui.viewmodel.AddLeadViewModel
 private object Routes {
     const val LIST = "list"
     const val ADD = "add"
+    const val SETTINGS = "settings"
     const val DETAIL = "detail/{leadId}"
     fun detail(id: Int) = "detail/$id"
 }
@@ -31,6 +34,7 @@ private fun LeadListRoute(
     contactsViewModel: RemoteContactsViewModel,
     onLeadClick: (Int) -> Unit,
     onAddClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -50,6 +54,7 @@ private fun LeadListRoute(
         onSimulatedErrorChange = viewModel::onSimulatedErrorChange,
         onLeadClick = onLeadClick,
         onAddClick = onAddClick,
+        onSettingsClick = onSettingsClick,
         onSignOut = onSignOut,
         onOperationErrorShown = viewModel::onOperationErrorShown
     )
@@ -67,7 +72,19 @@ fun SheberNavHost(onSignOut: () -> Unit = {}) {
             LeadListRoute(leadViewModel, contactsViewModel,
                 onLeadClick = { navController.navigate(Routes.detail(it)) },
                 onAddClick = { navController.navigate(Routes.ADD) },
+                onSettingsClick = { navController.navigate(Routes.SETTINGS) },
                 onSignOut = onSignOut
+            )
+        }
+        composable(Routes.SETTINGS) {
+            val settingsViewModel: SettingsViewModel = koinViewModel()
+            val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { leadViewModel.logScreen("settings") }
+            SettingsScreen(
+                settings = settings,
+                onThemeModeSelected = settingsViewModel::onThemeModeSelected,
+                onSortOrderSelected = settingsViewModel::onSortOrderSelected,
+                onBackClick = { navController.popBackStack() }
             )
         }
         composable(Routes.DETAIL,

@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.masterfixx.shebercrm.data.analytics.AnalyticsTracker
+import com.masterfixx.shebercrm.domain.model.LeadSortOrder
 import com.masterfixx.shebercrm.domain.repository.LeadDataRepository
+import com.masterfixx.shebercrm.domain.repository.SettingsRepository
 import com.masterfixx.shebercrm.model.Lead
 import com.masterfixx.shebercrm.model.LeadStatus
 import kotlinx.coroutines.CancellationException
@@ -34,6 +36,7 @@ data class LeadListUiState(
     val selectedStatus: LeadStatus? = null,
     val favoriteIds: Set<Int> = emptySet(),
     val showFavoritesOnly: Boolean = false,
+    val sortOrder: LeadSortOrder = LeadSortOrder.NEWEST,
     val isLoading: Boolean = true,
     val simulatedError: Boolean = false,
     val operationError: String? = null,
@@ -45,7 +48,8 @@ data class LeadListUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class LeadListViewModel(
     private val repository: LeadDataRepository,
-    private val analytics: AnalyticsTracker
+    private val analytics: AnalyticsTracker,
+    settingsRepository: SettingsRepository
 ) : ViewModel() {
     private val _filters = MutableStateFlow(LeadListUiState())
 
@@ -61,7 +65,9 @@ class LeadListViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LeadStreamState.Loading)
 
-    val uiState: StateFlow<LeadListUiState> = combine(_filters, leadsState) { filter, stream ->
+    private val sortOrder = settingsRepository.settings.map { it.sortOrder }
+
+    val uiState: StateFlow<LeadListUiState> = combine(_filters, leadsState, sortOrder) { filter, stream, sort ->
         val all = (stream as? LeadStreamState.Success)?.items.orEmpty()
         val filtered = all.filter { lead ->
             (filter.selectedStatus == null || lead.status == filter.selectedStatus) &&
@@ -70,7 +76,8 @@ class LeadListViewModel(
                     lead.address.contains(filter.searchQuery, true))
         }
         filter.copy(
-            leads = filtered,
+            leads = filtered.sortedWith(sort),
+            sortOrder = sort,
             isLoading = stream is LeadStreamState.Loading,
             error = when {
                 filter.simulatedError -> "Не удалось загрузить заявки (тестовая ошибка)"
@@ -79,6 +86,13 @@ class LeadListViewModel(
             }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LeadListUiState())
+
+    /** Firestore already returns newest first, so NEWEST keeps the original order. */
+    private fun List<Lead>.sortedWith(order: LeadSortOrder): List<Lead> = when (order) {
+        LeadSortOrder.NEWEST -> this
+        LeadSortOrder.NAME -> sortedBy { it.name.lowercase() }
+        LeadSortOrder.STATUS -> sortedBy { it.status.ordinal }
+    }
 
     private var addJob: Job? = null
     private val allLeads: List<Lead> get() = (leadsState.value as? LeadStreamState.Success)?.items.orEmpty()

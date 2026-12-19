@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.masterfixx.shebercrm.domain.model.ThemeMode
 
 private val LightColors = lightColorScheme(
     primary = TealPrimary,
@@ -40,4 +41,12 @@ fun SheberCRMTheme(
         typography = Typography,
         content = content
     )
+}
+
+/** Resolves the theme saved in DataStore; SYSTEM follows the device setting. */
+@Composable
+fun ThemeMode.isDark(): Boolean = when (this) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
 }

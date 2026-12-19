@@ -41,6 +41,14 @@ fun ContactsScreen(
                 Button(onClick = onRetry) { Text("Повторить") }
             }
             is ContactsLoadState.Success -> {
+                state.offlineMessage?.let { message ->
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = Spacing.sm)
+                    )
+                }
                 if (state.items.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("Контактов нет")

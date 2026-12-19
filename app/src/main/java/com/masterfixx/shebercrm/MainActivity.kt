@@ -15,7 +15,9 @@ import com.masterfixx.shebercrm.data.analytics.AnalyticsTracker
 import com.masterfixx.shebercrm.presentation.auth.LoginViewModel
 import com.masterfixx.shebercrm.ui.screens.auth.LoginScreen
 import com.masterfixx.shebercrm.ui.navigation.SheberNavHost
+import com.masterfixx.shebercrm.presentation.settings.SettingsViewModel
 import com.masterfixx.shebercrm.ui.theme.SheberCRMTheme
+import com.masterfixx.shebercrm.ui.theme.isDark
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,7 +25,9 @@ class MainActivity : ComponentActivity() {
         Log.d("SIS4_Activity", "onCreate")
         enableEdgeToEdge()
         setContent {
-            SheberCRMTheme {
+            val settingsViewModel: SettingsViewModel = koinViewModel()
+            val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
+            SheberCRMTheme(darkTheme = settings.themeMode.isDark()) {
                 val authViewModel: LoginViewModel = koinViewModel()
                 val analytics: AnalyticsTracker = koinInject()
                 val authState by authViewModel.uiState.collectAsStateWithLifecycle()

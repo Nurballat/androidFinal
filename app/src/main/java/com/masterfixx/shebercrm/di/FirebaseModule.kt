@@ -26,7 +26,7 @@ val firebaseModule = module {
     single<DeviceTokenStore> { FirebaseDeviceTokenStore(get(), get(), get(), get()) }
     single<LeadDataRepository> { FirestoreLeadRepository(get(), get(), get()) }
     single<AnalyticsTracker> { FirebaseAnalyticsTracker(get()) }
-    viewModel { LeadListViewModel(get(), get()) }
+    viewModel { LeadListViewModel(get(), get(), get()) }
 
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
     viewModel { LoginViewModel(get(), get()) }
