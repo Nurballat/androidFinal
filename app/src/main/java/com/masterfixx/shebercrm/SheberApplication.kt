@@ -2,7 +2,9 @@ package com.masterfixx.shebercrm
 
 import android.app.Application
 import com.masterfixx.shebercrm.di.firebaseModule
-import com.masterfixx.shebercrm.di.appModule
+import com.masterfixx.shebercrm.di.domainModule
+import com.masterfixx.shebercrm.di.presentationModule
+import com.masterfixx.shebercrm.di.storageModule
 import com.masterfixx.shebercrm.di.networkModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -15,7 +17,7 @@ class SheberApplication : Application() {
         startKoin {
             androidLogger()
             androidContext(this@SheberApplication)
-            modules(networkModule, firebaseModule, appModule)
+            modules(networkModule, firebaseModule, storageModule, domainModule, presentationModule)
         }
     }
 }

@@ -1,7 +1,9 @@
 package com.masterfixx.shebercrm.data.analytics
 
+
 import android.os.Bundle
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.masterfixx.shebercrm.domain.analytics.AnalyticsTracker
 
 class FirebaseAnalyticsTracker(private val analytics: FirebaseAnalytics) : AnalyticsTracker {
     override fun screen(name: String) {

@@ -4,42 +4,40 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.masterfixx.shebercrm.data.auth.DeviceTokenStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 
-/** Android/Firebase creates this service; it is not constructed through Koin. */
+/** Created by Android, so its dependencies come from Koin with field injection. */
 class PushService : FirebaseMessagingService() {
+    private val deviceTokenStore: DeviceTokenStore by inject()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override fun onNewToken(token: String) {
         Log.i(TAG, "FCM token refreshed")
-        if (isDebuggable()) Log.d(TAG, "SIS7_FCM_TOKEN=$token")
-
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
-        if (uid == null) {
-            Log.i(TAG, "No signed-in user yet; token will be saved after sign-in")
-            return
-        }
-        FirebaseFirestore.getInstance().collection("users").document(uid)
-            .set(mapOf("fcmToken" to token), SetOptions.merge())
-            .addOnSuccessListener { Log.i(TAG, "Refreshed token saved to users/$uid") }
-            .addOnFailureListener { error -> Log.e(TAG, "Could not save refreshed FCM token", error) }
+        scope.launch { deviceTokenStore.saveToken(token) }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
         Log.i(TAG, "FCM message received; dataKeys=${message.data.keys}")
-        val title = message.notification?.title ?: message.data["title"] ?: "SHEBER CRM"
-        val body = message.notification?.body ?: message.data["body"] ?: "Новое уведомление"
+        val title = message.notification?.title ?: message.data["title"]
+            ?: getString(R.string.notification_default_title)
+        val body = message.notification?.body ?: message.data["body"]
+            ?: getString(R.string.notification_default_body)
         createChannelIfNeeded(this)
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(
                 this, Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -57,25 +55,25 @@ class PushService : FirebaseMessagingService() {
         NotificationManagerCompat.from(this).notify(
             (System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification
         )
-        Log.i(TAG, "Notification displayed")
     }
 
-    private fun isDebuggable(): Boolean =
-        applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
 
     companion object {
-        private const val TAG = "SIS7_FCM"
+        private const val TAG = "SheberFCM"
         const val NOTIFICATION_CHANNEL_ID = "sheber_updates"
 
         fun createChannelIfNeeded(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val channel = NotificationChannel(
                     NOTIFICATION_CHANNEL_ID,
-                    "SHEBER CRM notifications",
+                    context.getString(R.string.notification_channel_name),
                     NotificationManager.IMPORTANCE_DEFAULT
-                ).apply { description = "Updates about CRM activity" }
-                context.getSystemService(NotificationManager::class.java)
-                    .createNotificationChannel(channel)
+                ).apply { description = context.getString(R.string.notification_channel_description) }
+                context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
             }
         }
     }

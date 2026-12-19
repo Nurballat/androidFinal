@@ -18,15 +18,24 @@ class FirebaseDeviceTokenStore(
     private val context: Context
 ) : DeviceTokenStore {
     override suspend fun saveCurrentToken() {
+        try {
+            saveToken(messaging.token.await())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed to get FCM token", error)
+        }
+    }
+
+    override suspend fun saveToken(token: String) {
+        // Printed before the Firestore write so the test token is still in Logcat
+        // if the database rules or network prevent saving it.
+        if (isDebuggable()) Log.d(TAG, "FCM_TOKEN=$token")
         val uid = auth.currentUser?.uid ?: run {
-            Log.w(TAG, "Cannot save FCM token: no signed-in user")
+            Log.i(TAG, "No signed-in user yet; the token is saved after sign-in")
             return
         }
         try {
-            val token = messaging.token.await()
-            // Print before the Firestore write so the test token is still available
-            // in Logcat if the database rules or network prevent saving it.
-            if (isDebuggable()) Log.d(TAG, "SIS7_FCM_TOKEN=$token")
             firestore.collection("users").document(uid)
                 .set(mapOf("fcmToken" to token), SetOptions.merge()).await()
             Log.i(TAG, "FCM token saved to users/$uid")
@@ -41,6 +50,6 @@ class FirebaseDeviceTokenStore(
         context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     companion object {
-        private const val TAG = "SIS7_FCM"
+        private const val TAG = "SheberFCM"
     }
 }

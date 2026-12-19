@@ -123,4 +123,29 @@
     <string name="notifications_allow">Разрешить</string>
     <string name="notifications_open_settings">Открыть настройки</string>
     <string name="notifications_not_now">Не сейчас</string>
+
+    <!-- Errors shown to the user (mapped from domain AppError / AuthError) -->
+    <string name="error_network">Нет подключения к интернету. Проверьте сеть и попробуйте ещё раз.</string>
+    <string name="error_server">Сервер не ответил. Попробуйте позже.</string>
+    <string name="error_not_signed_in">Сессия истекла. Войдите в аккаунт заново.</string>
+    <string name="error_unknown">Что-то пошло не так. Попробуйте ещё раз.</string>
+    <string name="error_simulated">Это тестовая ошибка. Выключите её в настройках, раздел «Для демонстрации».</string>
+    <string name="error_camera_count">От 1 до 64 камер</string>
+    <string name="lead_create_failed">Не удалось создать заявку</string>
+    <string name="lead_update_failed">Не удалось изменить статус</string>
+    <string name="lead_delete_failed">Не удалось удалить заявку</string>
+    <string name="contacts_offline">Нет сети — показаны сохранённые контакты</string>
+    <string name="contacts_cache_failed">Не удалось прочитать сохранённые контакты</string>
+    <string name="auth_error_empty">Введите email и пароль.</string>
+    <string name="auth_error_invalid">Неверный email или пароль. Проверьте данные.</string>
+    <string name="auth_error_email_in_use">Этот email уже зарегистрирован. Войдите в аккаунт.</string>
+    <string name="auth_error_weak_password">Пароль слишком простой. Используйте минимум 6 символов.</string>
+    <string name="auth_error_network">Нет подключения к интернету. Попробуйте ещё раз.</string>
+    <string name="auth_error_unknown">Не удалось выполнить запрос. Проверьте данные и подключение.</string>
+    <string name="date_today">Сегодня</string>
+    <string name="date_yesterday">Вчера</string>
+    <string name="notification_default_title">Sheber CRM</string>
+    <string name="notification_default_body">Новое уведомление</string>
+    <string name="notification_channel_name">Уведомления Sheber CRM</string>
+    <string name="notification_channel_description">Новости о заявках и работе CRM</string>
 </resources>

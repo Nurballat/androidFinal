@@ -1,79 +1,98 @@
 package com.masterfixx.shebercrm.data.firestore
 
 import android.content.Context
-import android.graphics.BitmapFactory
-import java.io.File
-import java.io.FileOutputStream
-
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
-import com.masterfixx.shebercrm.domain.repository.LeadDataRepository
-import com.masterfixx.shebercrm.model.Lead
-import com.masterfixx.shebercrm.model.LeadStatus
+import com.google.firebase.firestore.snapshots
+import com.google.firebase.firestore.toObjects
+import com.masterfixx.shebercrm.domain.model.AppError
+import com.masterfixx.shebercrm.domain.model.AppException
+import com.masterfixx.shebercrm.domain.model.Lead
+import com.masterfixx.shebercrm.domain.model.LeadStatus
+import com.masterfixx.shebercrm.domain.model.NewLead
+import com.masterfixx.shebercrm.domain.repository.LeadRepository
+import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
-import com.google.firebase.firestore.snapshots
-import com.google.firebase.firestore.toObjects
+import kotlinx.coroutines.withContext
 
+/**
+ * Leads live in users/{uid}/leads. Firestore's offline persistence keeps a local copy,
+ * so the list also opens without network. Site photos are files in app storage.
+ */
 class FirestoreLeadRepository(
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth,
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-) : LeadDataRepository {
+) : LeadRepository {
+
     private fun leadsCollection() = firestore.collection("users")
-        .document(checkNotNull(auth.currentUser) { "Пользователь не авторизован" }.uid)
+        .document(auth.currentUser?.uid ?: throw AppException(AppError.NOT_SIGNED_IN))
         .collection("leads")
 
+    // flow {} defers leadsCollection() until collection, so "not signed in" arrives as a
+    // flow error that the ViewModel's catch handles, instead of a crash while building the flow.
     override fun observeLeads(): Flow<List<Lead>> =
-        leadsCollection().orderBy("createdAtOrder", Query.Direction.DESCENDING)
-            .snapshots()
-            .map { snapshot -> snapshot.toObjects<LeadDocument>().map { it.toLead() } }
-            // toLead() decodes photo files from disk, so mapping must not run on the main thread.
+        flow { emitAll(leadsCollection().orderBy("createdAtOrder", Query.Direction.DESCENDING).snapshots()) }
+            .map { snapshot -> snapshot.toObjects<LeadDocument>().map { it.toDomain() } }
+            .catch { throw it.toAppException() }
             .flowOn(ioDispatcher)
 
-    override suspend fun addLead(lead: Lead) {
-        val localPhotoPath = withContext(ioDispatcher) {
-            lead.sitePhoto?.let { bitmap ->
-                val directory = File(context.filesDir, "lead_photos").apply { mkdirs() }
-                val photoFile = File(directory, "lead_${System.currentTimeMillis()}.jpg")
-                FileOutputStream(photoFile).use { output -> bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, output) }
-                photoFile.absolutePath
-            }.orEmpty()
+    override suspend fun addLead(lead: NewLead) = firestoreCall {
+        val photoPath = lead.photoJpeg?.let { savePhoto(it) }.orEmpty()
+        leadsCollection().add(lead.toDocument(photoPath, createdAt = System.currentTimeMillis())).await()
+        Unit
+    }
+
+    override suspend fun updateStatus(id: String, status: LeadStatus) = firestoreCall {
+        leadsCollection().document(id).update("status", status.name).await()
+        Unit
+    }
+
+    override suspend fun deleteLead(lead: Lead) = firestoreCall {
+        leadsCollection().document(lead.id).delete().await()
+        lead.photoPath?.let { path -> withContext(ioDispatcher) { File(path).delete() } }
+        Unit
+    }
+
+    private suspend fun savePhoto(jpeg: ByteArray): String = withContext(ioDispatcher) {
+        val directory = File(context.filesDir, PHOTO_DIR).apply { mkdirs() }
+        File(directory, "lead_${System.currentTimeMillis()}.jpg").apply { writeBytes(jpeg) }.absolutePath
+    }
+
+    private suspend fun <T> firestoreCall(block: suspend () -> T): T = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        throw e.toAppException()
+    }
+
+    private fun Throwable.toAppException(): AppException = when (this) {
+        is AppException -> this
+        is FirebaseNetworkException -> AppException(AppError.NETWORK, this)
+        is FirebaseFirestoreException -> when (code) {
+            FirebaseFirestoreException.Code.UNAVAILABLE -> AppException(AppError.NETWORK, this)
+            FirebaseFirestoreException.Code.UNAUTHENTICATED,
+            FirebaseFirestoreException.Code.PERMISSION_DENIED -> AppException(AppError.NOT_SIGNED_IN, this)
+            else -> AppException(AppError.SERVER, this)
         }
-        val document = LeadDocument(
-            name = lead.name, phone = lead.phone, address = lead.address,
-            objectType = lead.objectType, cameraCount = lead.cameraCount,
-            cameraType = lead.cameraType, recorder = lead.recorder,
-            status = lead.status.name, createdAt = lead.createdAt,
-            notes = lead.notes, photoLocalPath = localPhotoPath, createdAtOrder = System.currentTimeMillis()
-        )
-        leadsCollection().add(document).await()
+        else -> AppException(AppError.UNKNOWN, this)
     }
 
-    override suspend fun updateStatus(lead: Lead, status: LeadStatus) {
-        check(lead.firestoreId.isNotBlank()) { "У заявки отсутствует Firestore ID" }
-        leadsCollection().document(lead.firestoreId).update("status", status.name).await()
+    private companion object {
+        const val PHOTO_DIR = "lead_photos"
     }
-
-    override suspend fun deleteLead(lead: Lead) {
-        check(lead.firestoreId.isNotBlank()) { "У заявки отсутствует Firestore ID" }
-        leadsCollection().document(lead.firestoreId).delete().await()
-    }
-
-    private fun LeadDocument.toLead() = Lead(
-        id = id.hashCode(), firestoreId = id,
-        name = name, phone = phone, address = address,
-        objectType = objectType, cameraCount = cameraCount,
-        cameraType = cameraType, recorder = recorder,
-        status = runCatching { LeadStatus.valueOf(status) }.getOrDefault(LeadStatus.NEW),
-        createdAt = createdAt, notes = notes,
-        sitePhoto = photoLocalPath.takeIf { it.isNotBlank() }?.let { BitmapFactory.decodeFile(it) }
-    )
 }
