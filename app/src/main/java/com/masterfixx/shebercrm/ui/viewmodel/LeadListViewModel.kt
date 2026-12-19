@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -49,10 +50,15 @@ class LeadListViewModel(
     private val _filters = MutableStateFlow(LeadListUiState())
 
     private val retrySignal = MutableStateFlow(0)
+    // catch is applied inside flatMapLatest: an error ends only the inner stream,
+    // so the outer retrySignal stays alive and Retry can start a new subscription.
     private val leadsState: StateFlow<LeadStreamState> = retrySignal
-        .flatMapLatest { repository.observeLeads() }
-        .map<List<Lead>, LeadStreamState> { items -> LeadStreamState.Success(items) }
-        .catch { error -> emit(LeadStreamState.Error(error.message ?: "Не удалось загрузить заявки")) }
+        .flatMapLatest {
+            repository.observeLeads()
+                .map<List<Lead>, LeadStreamState> { items -> LeadStreamState.Success(items) }
+                .onStart { emit(LeadStreamState.Loading) }
+                .catch { error -> emit(LeadStreamState.Error(error.message ?: "Не удалось загрузить заявки")) }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LeadStreamState.Loading)
 
     val uiState: StateFlow<LeadListUiState> = combine(_filters, leadsState) { filter, stream ->
@@ -68,7 +74,6 @@ class LeadListViewModel(
             isLoading = stream is LeadStreamState.Loading,
             error = when {
                 filter.simulatedError -> "Не удалось загрузить заявки (тестовая ошибка)"
-                filter.operationError != null -> filter.operationError
                 stream is LeadStreamState.Error -> stream.message
                 else -> null
             }
@@ -117,7 +122,8 @@ class LeadListViewModel(
                 repository.updateStatus(lead, status)
                 analytics.event("lead_status_changed", "new_status", status.name.lowercase())
                 _filters.update { it.copy(operationError = null) }
-            } catch (e: Exception) { _filters.update { it.copy(operationError = e.message ?: "Не удалось изменить статус") } }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { _filters.update { it.copy(operationError = e.message ?: "Не удалось изменить статус") } }
         }
     }
 
@@ -128,9 +134,13 @@ class LeadListViewModel(
                 repository.deleteLead(lead)
                 analytics.event("lead_deleted", "lead_type", lead.objectType)
                 _filters.update { it.copy(operationError = null) }
-            } catch (e: Exception) { _filters.update { it.copy(operationError = e.message ?: "Не удалось удалить заявку") } }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { _filters.update { it.copy(operationError = e.message ?: "Не удалось удалить заявку") } }
         }
     }
+
+    /** Called by the UI after the Snackbar with [LeadListUiState.operationError] was shown. */
+    fun onOperationErrorShown() = _filters.update { it.copy(operationError = null) }
 
     fun logScreen(name: String) = analytics.screen(name)
 }

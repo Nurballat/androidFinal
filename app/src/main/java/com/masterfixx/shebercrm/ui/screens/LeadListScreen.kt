@@ -10,6 +10,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -44,9 +46,19 @@ fun LeadListScreen(
     onSimulatedErrorChange: (Boolean) -> Unit,
     onLeadClick: (Int) -> Unit,
     onAddClick: () -> Unit,
-    onSignOut: () -> Unit = {}
+    onSignOut: () -> Unit = {},
+    onOperationErrorShown: () -> Unit = {}
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    // Failed add / status change / delete is a one-off message, not a full-screen error state.
+    LaunchedEffect(uiState.operationError) {
+        uiState.operationError?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            onOperationErrorShown()
+        }
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {

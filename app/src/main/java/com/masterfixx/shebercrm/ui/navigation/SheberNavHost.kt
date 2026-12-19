@@ -50,7 +50,8 @@ private fun LeadListRoute(
         onSimulatedErrorChange = viewModel::onSimulatedErrorChange,
         onLeadClick = onLeadClick,
         onAddClick = onAddClick,
-        onSignOut = onSignOut
+        onSignOut = onSignOut,
+        onOperationErrorShown = viewModel::onOperationErrorShown
     )
 }
 

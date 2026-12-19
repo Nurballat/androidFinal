@@ -11,7 +11,11 @@ import com.google.firebase.firestore.Query
 import com.masterfixx.shebercrm.domain.repository.LeadDataRepository
 import com.masterfixx.shebercrm.model.Lead
 import com.masterfixx.shebercrm.model.LeadStatus
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import com.google.firebase.firestore.snapshots
@@ -20,7 +24,8 @@ import com.google.firebase.firestore.toObjects
 class FirestoreLeadRepository(
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth,
-    private val context: Context
+    private val context: Context,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : LeadDataRepository {
     private fun leadsCollection() = firestore.collection("users")
         .document(checkNotNull(auth.currentUser) { "Пользователь не авторизован" }.uid)
@@ -30,14 +35,18 @@ class FirestoreLeadRepository(
         leadsCollection().orderBy("createdAtOrder", Query.Direction.DESCENDING)
             .snapshots()
             .map { snapshot -> snapshot.toObjects<LeadDocument>().map { it.toLead() } }
+            // toLead() decodes photo files from disk, so mapping must not run on the main thread.
+            .flowOn(ioDispatcher)
 
     override suspend fun addLead(lead: Lead) {
-        val localPhotoPath = lead.sitePhoto?.let { bitmap ->
-            val directory = File(context.filesDir, "lead_photos").apply { mkdirs() }
-            val photoFile = File(directory, "lead_${System.currentTimeMillis()}.jpg")
-            FileOutputStream(photoFile).use { output -> bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, output) }
-            photoFile.absolutePath
-        }.orEmpty()
+        val localPhotoPath = withContext(ioDispatcher) {
+            lead.sitePhoto?.let { bitmap ->
+                val directory = File(context.filesDir, "lead_photos").apply { mkdirs() }
+                val photoFile = File(directory, "lead_${System.currentTimeMillis()}.jpg")
+                FileOutputStream(photoFile).use { output -> bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, output) }
+                photoFile.absolutePath
+            }.orEmpty()
+        }
         val document = LeadDocument(
             name = lead.name, phone = lead.phone, address = lead.address,
             objectType = lead.objectType, cameraCount = lead.cameraCount,

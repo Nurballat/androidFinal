@@ -1,11 +1,8 @@
 package com.masterfixx.shebercrm
 
 import android.os.Bundle
-import android.os.Build
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import com.masterfixx.shebercrm.ui.permissions.NotificationPermissionRequest
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,7 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
-import org.koin.androidx.compose.koinInject
+import org.koin.compose.koinInject
 import com.masterfixx.shebercrm.data.analytics.AnalyticsTracker
 import com.masterfixx.shebercrm.presentation.auth.LoginViewModel
 import com.masterfixx.shebercrm.ui.screens.auth.LoginScreen
@@ -33,18 +30,10 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(authState.isAuthenticated) {
                     if (!authState.isAuthenticated) analytics.screen("login")
                 }
-                val notificationPermissionLauncher = rememberLauncherForActivityResult(
-                    ActivityResultContracts.RequestPermission()
-                ) { authViewModel.onNotificationPermissionHandled() }
-                LaunchedEffect(authState.shouldRequestNotificationPermission) {
-                    if (authState.shouldRequestNotificationPermission) {
-                        if (Build.VERSION.SDK_INT >= 33) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            authViewModel.onNotificationPermissionHandled()
-                        }
-                    }
-                }
+                NotificationPermissionRequest(
+                    shouldRequest = authState.shouldRequestNotificationPermission,
+                    onHandled = authViewModel::onNotificationPermissionHandled
+                )
                 if (authState.isAuthenticated) {
                     SheberNavHost(onSignOut = authViewModel::signOut)
                 } else {
