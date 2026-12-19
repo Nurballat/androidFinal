@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1019463844560",
+    "project_id": "sheber-crm",
+    "storage_bucket": "sheber-crm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1019463844560:android:67bc37f29ebab3510a94d5",
+        "android_client_info": {
+          "package_name": "com.masterfixx.shebercrm"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB39cWH9ThBXrNnXlnoskFsvRbF9ARvxak"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
