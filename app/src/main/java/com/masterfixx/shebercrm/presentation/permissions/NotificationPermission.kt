@@ -40,9 +40,11 @@ fun NotificationPermissionRequest(shouldRequest: Boolean, onHandled: () -> Unit)
             showRationale = false
         } else {
             // After a second denial the system stops showing its dialog; only Settings can help.
-            permanentlyDenied = context.findActivity()?.shouldShowRequestPermissionRationale(
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == false
+            // The launcher only runs on Android 13+, where this permission exists.
+            permanentlyDenied = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                context.findActivity()?.shouldShowRequestPermissionRationale(
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == false
             showRationale = true
         }
         onHandled()

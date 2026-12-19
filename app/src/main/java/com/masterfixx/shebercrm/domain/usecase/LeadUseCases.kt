@@ -6,9 +6,17 @@ import com.masterfixx.shebercrm.domain.model.LeadStatus
 import com.masterfixx.shebercrm.domain.model.NewLead
 import com.masterfixx.shebercrm.domain.repository.LeadRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 class ObserveLeadsUseCase(private val repository: LeadRepository) {
     operator fun invoke(): Flow<List<Lead>> = repository.observeLeads()
+}
+
+/** One lead by id; emits null when it does not exist or was deleted. */
+class ObserveLeadUseCase(private val repository: LeadRepository) {
+    operator fun invoke(id: String): Flow<Lead?> =
+        repository.observeLeads().map { leads -> leads.firstOrNull { it.id == id } }.distinctUntilChanged()
 }
 
 /** Validates, trims and saves a new lead, then records the analytics event. */

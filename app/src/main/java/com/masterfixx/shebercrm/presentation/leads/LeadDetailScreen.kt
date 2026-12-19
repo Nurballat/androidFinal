@@ -50,7 +50,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.masterfixx.shebercrm.R
-import com.masterfixx.shebercrm.domain.model.Lead
+import com.masterfixx.shebercrm.presentation.components.LoadingState
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
 import com.masterfixx.shebercrm.domain.model.LeadStatus
 import com.masterfixx.shebercrm.presentation.components.formatLeadDate
 import com.masterfixx.shebercrm.presentation.components.rememberLocalPhoto
@@ -68,16 +74,28 @@ import com.masterfixx.shebercrm.presentation.theme.Spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeadDetailScreen(
-    lead: Lead?,
+    uiState: LeadDetailUiState,
     onBackClick: () -> Unit,
     onStatusChange: (LeadStatus) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onRetry: () -> Unit = {},
+    onOperationErrorShown: () -> Unit = {}
 ) {
+    val lead = uiState.lead
     // Small UI-only state: survives rotation via rememberSaveable.
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LaunchedEffect(uiState.operationError) {
+        uiState.operationError?.let { messageRes ->
+            snackbarHostState.showSnackbar(context.getString(messageRes))
+            onOperationErrorShown()
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.detail_title)) },
@@ -101,6 +119,22 @@ fun LeadDetailScreen(
             )
         }
     ) { padding ->
+        if (uiState.isLoading) {
+            LoadingState(Modifier.padding(padding))
+            return@Scaffold
+        }
+        uiState.error?.let { errorRes ->
+            MessageState(
+                icon = Icons.Outlined.CloudOff,
+                title = stringResource(R.string.detail_error_title),
+                message = stringResource(errorRes),
+                isError = true,
+                actionLabel = stringResource(R.string.action_retry),
+                onAction = onRetry,
+                modifier = Modifier.padding(padding)
+            )
+            return@Scaffold
+        }
         if (lead == null) {
             MessageState(
                 Icons.Outlined.SearchOff,
@@ -240,7 +274,7 @@ private fun StatusSelector(selected: LeadStatus, onSelect: (LeadStatus) -> Unit)
 @Composable
 private fun LeadDetailScreenPreview() {
     SheberCRMTheme {
-        LeadDetailScreen(lead = previewLeads[0], onBackClick = {}, onStatusChange = {}, onDelete = {})
+        LeadDetailScreen(uiState = LeadDetailUiState(isLoading = false, lead = previewLeads[0]), onBackClick = {}, onStatusChange = {}, onDelete = {})
     }
 }
 
@@ -248,6 +282,6 @@ private fun LeadDetailScreenPreview() {
 @Composable
 private fun LeadDetailScreenPreviewDark() {
     SheberCRMTheme(darkTheme = true) {
-        LeadDetailScreen(lead = previewLeads[1], onBackClick = {}, onStatusChange = {}, onDelete = {})
+        LeadDetailScreen(uiState = LeadDetailUiState(isLoading = false, lead = previewLeads[1]), onBackClick = {}, onStatusChange = {}, onDelete = {})
     }
 }

@@ -25,6 +25,7 @@ import com.masterfixx.shebercrm.presentation.contacts.RemoteContactsViewModel
 import com.masterfixx.shebercrm.presentation.leads.AddLeadScreen
 import com.masterfixx.shebercrm.presentation.leads.AddLeadViewModel
 import com.masterfixx.shebercrm.presentation.leads.LeadDetailScreen
+import com.masterfixx.shebercrm.presentation.leads.LeadDetailViewModel
 import com.masterfixx.shebercrm.presentation.leads.LeadListScreen
 import com.masterfixx.shebercrm.presentation.leads.LeadListViewModel
 import com.masterfixx.shebercrm.presentation.settings.SettingsScreen
@@ -39,7 +40,7 @@ private object Routes {
     const val LIST = "list"
     const val ADD = "add"
     const val SETTINGS = "settings"
-    const val LEAD_ID = "leadId"
+    const val LEAD_ID = LeadDetailViewModel.LEAD_ID_ARG
     const val DETAIL = "detail/{$LEAD_ID}"
     fun detail(id: String) = "detail/${Uri.encode(id)}"
 }
@@ -166,18 +167,19 @@ private fun androidx.navigation.NavGraphBuilder.mainGraph(
     composable(
         Routes.DETAIL,
         arguments = listOf(navArgument(Routes.LEAD_ID) { type = NavType.StringType })
-    ) { entry ->
-        val leadViewModel: LeadListViewModel = entry.mainGraphViewModel(navController)
-        val id = entry.arguments?.getString(Routes.LEAD_ID).orEmpty()
-        // Collecting the state makes this screen recompose when the lead changes (e.g. new status).
-        val listState by leadViewModel.uiState.collectAsStateWithLifecycle()
-        val lead = remember(listState) { leadViewModel.findLead(id) }
-        LaunchedEffect(Unit) { leadViewModel.logScreen("lead_detail") }
+    ) {
+        // The argument reaches LeadDetailViewModel through its SavedStateHandle.
+        val viewModel: LeadDetailViewModel = koinViewModel()
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { viewModel.logScreen() }
+        LaunchedEffect(uiState.isDeleted) { if (uiState.isDeleted) navController.popBackStack() }
         LeadDetailScreen(
-            lead = lead,
+            uiState = uiState,
             onBackClick = { navController.popBackStack() },
-            onStatusChange = { leadViewModel.updateStatus(id, it) },
-            onDelete = { leadViewModel.deleteLead(id); navController.popBackStack() }
+            onStatusChange = viewModel::onStatusChange,
+            onDelete = viewModel::onDelete,
+            onRetry = viewModel::retry,
+            onOperationErrorShown = viewModel::onOperationErrorShown
         )
     }
     composable(Routes.ADD) { entry ->

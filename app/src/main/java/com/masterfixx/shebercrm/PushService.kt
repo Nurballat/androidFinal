@@ -67,14 +67,13 @@ class PushService : FirebaseMessagingService() {
         const val NOTIFICATION_CHANNEL_ID = "sheber_updates"
 
         fun createChannelIfNeeded(context: Context) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(
-                    NOTIFICATION_CHANNEL_ID,
-                    context.getString(R.string.notification_channel_name),
-                    NotificationManager.IMPORTANCE_DEFAULT
-                ).apply { description = context.getString(R.string.notification_channel_description) }
-                context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-            }
+            // minSdk is 26, so notification channels are always available.
+            val channel = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                context.getString(R.string.notification_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = context.getString(R.string.notification_channel_description) }
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
 }

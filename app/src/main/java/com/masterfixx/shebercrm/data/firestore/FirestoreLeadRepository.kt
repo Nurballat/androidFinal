@@ -62,8 +62,11 @@ class FirestoreLeadRepository(
     }
 
     override suspend fun deleteLead(lead: Lead) = firestoreCall {
-        leadsCollection().document(lead.id).delete().await()
+        // Start the delete first: Firestore applies it locally at once and syncs later,
+        // so it is not lost if the caller's coroutine is cancelled while waiting.
+        val deletion = leadsCollection().document(lead.id).delete()
         lead.photoPath?.let { path -> withContext(ioDispatcher) { File(path).delete() } }
+        deletion.await()
         Unit
     }
 

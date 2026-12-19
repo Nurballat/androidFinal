@@ -12,11 +12,9 @@ import com.masterfixx.shebercrm.domain.model.NewLead
 import com.masterfixx.shebercrm.domain.model.toAppError
 import com.masterfixx.shebercrm.domain.repository.SettingsRepository
 import com.masterfixx.shebercrm.domain.usecase.CreateLeadUseCase
-import com.masterfixx.shebercrm.domain.usecase.DeleteLeadUseCase
 import com.masterfixx.shebercrm.domain.usecase.FilterLeadsUseCase
 import com.masterfixx.shebercrm.domain.usecase.LeadFilter
 import com.masterfixx.shebercrm.domain.usecase.ObserveLeadsUseCase
-import com.masterfixx.shebercrm.domain.usecase.UpdateLeadStatusUseCase
 import com.masterfixx.shebercrm.presentation.components.messageRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,16 +65,14 @@ private data class ListControls(
 )
 
 /**
- * Shared by the list, detail and add destinations (scoped to the signed-in nav graph),
- * so a status change on the detail screen is visible on the list without reloading.
+ * Scoped to the signed-in nav graph: shared by the list, the add form (which hands it the
+ * new lead, so saving continues after the form closes) and Settings (demo error switch).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LeadListViewModel(
     private val observeLeads: ObserveLeadsUseCase,
     private val filterLeads: FilterLeadsUseCase,
     private val createLead: CreateLeadUseCase,
-    private val updateLeadStatus: UpdateLeadStatusUseCase,
-    private val deleteLeadUseCase: DeleteLeadUseCase,
     private val analytics: AnalyticsTracker,
     settingsRepository: SettingsRepository
 ) : ViewModel() {
@@ -119,8 +115,6 @@ class LeadListViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LeadListUiState())
 
-    private val allLeads: List<Lead> get() = (leadsState.value as? LeadStreamState.Success)?.items.orEmpty()
-
     private fun updateFilter(change: (LeadFilter) -> LeadFilter) =
         controls.update { it.copy(filter = change(it.filter)) }
 
@@ -137,21 +131,12 @@ class LeadListViewModel(
     }
 
     fun refresh() = retrySignal.update { it + 1 }
-    fun findLead(id: String): Lead? = allLeads.firstOrNull { it.id == id }
 
     /**
      * Runs in this ViewModel (not the form's) so saving continues after the form screen closes;
      * Firestore confirms the write only once it reaches the server.
      */
     fun addLead(lead: NewLead) = runOperation(R.string.lead_create_failed) { createLead(lead) }
-
-    fun updateStatus(id: String, status: LeadStatus) =
-        runOperation(R.string.lead_update_failed) { updateLeadStatus(id, status) }
-
-    fun deleteLead(id: String) {
-        val lead = findLead(id) ?: return
-        runOperation(R.string.lead_delete_failed) { deleteLeadUseCase(lead) }
-    }
 
     private fun runOperation(@StringRes failureRes: Int, block: suspend () -> Unit) {
         viewModelScope.launch {

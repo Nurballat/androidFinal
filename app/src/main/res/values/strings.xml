@@ -44,6 +44,7 @@
 
     <!-- Lead detail -->
     <string name="detail_title">Заявка</string>
+    <string name="detail_error_title">Не удалось загрузить заявку</string>
     <string name="detail_not_found">Заявка не найдена</string>
     <string name="detail_not_found_message">Возможно, она уже удалена.</string>
     <string name="detail_status">Статус</string>
