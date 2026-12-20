@@ -13,7 +13,7 @@ Final project for *Android Development* (Kotlin, Jetpack Compose).
 | **Leads, dark theme** | **Settings, dark theme** | **API contacts (Room cache), dark** |
 | ![Leads dark](screenshots/list-dark.png) | ![Settings dark](screenshots/settings-dark.png) | ![Contacts dark](screenshots/contacts-dark.png) |
 
-**Demo video (2 min):** [watch on YouTube](https://youtube.com/shorts/_-v0naoNh8g) ·
+**Demo video (2 min):** [watch on Google Drive](https://drive.google.com/file/d/1s2r-AIPIA4xai1hqfN0i7JI8bxDFaVJS/view?usp=sharing) ·
 **Debug APK:** see [Releases](https://github.com/Nurballat/androidFinal/releases)
 
 ## Features
