@@ -18,8 +18,8 @@ Final project for *Android Development* (Kotlin, Jetpack Compose).
 
 ## Features
 
-- **Account:** sign up, sign in and sign out with Firebase Auth; the session is kept after restart.
-- **Leads (full CRUD):** create with a validated form, list, open details, change status, delete with confirmation.
+- **Account:** sign up, sign in and sign out (asks for confirmation) with Firebase Auth; the session is kept after restart.
+- **Leads (full CRUD):** create with a validated form (leaving a filled form asks before discarding it), list, open details, change status, delete with confirmation.
 - **Search and filters:** by name, address or phone; by status; favorites only.
 - **Site photo:** taken with the system camera app, stored as a file in app storage.
 - **API contacts:** demo users from the public DummyJSON REST API through Retrofit, cached in Room and shown offline with a notice.

@@ -25,7 +25,15 @@ data class AddLeadUiState(
     val nameError: FieldError? = null,
     val phoneError: FieldError? = null,
     val addressError: FieldError? = null
-)
+) {
+    /** True once the user typed or changed anything: leaving the form then asks for confirmation. */
+    val hasUnsavedChanges: Boolean
+        get() = copy(nameError = null, phoneError = null, addressError = null) != EMPTY
+
+    private companion object {
+        val EMPTY = AddLeadUiState()
+    }
+}
 
 class AddLeadViewModel(private val validateLead: ValidateLeadUseCase) : ViewModel() {
     private val _uiState = MutableStateFlow(AddLeadUiState())

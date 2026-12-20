@@ -63,6 +63,12 @@
     <string name="cd_delete_lead">Удалить заявку</string>
     <string name="cd_site_photo">Фото объекта</string>
     <string name="delete_dialog_title">Удалить заявку?</string>
+    <string name="sign_out_dialog_title">Выйти из аккаунта?</string>
+    <string name="sign_out_dialog_message">Чтобы снова увидеть свои заявки, нужно будет войти с email и паролем.</string>
+    <string name="discard_dialog_title">Отменить новую заявку?</string>
+    <string name="discard_dialog_message">Введённые данные не сохранятся.</string>
+    <string name="action_discard">Не сохранять</string>
+    <string name="action_keep_editing">Продолжить</string>
     <string name="delete_dialog_message">Заявка будет удалена из облачной базы без возможности восстановления.</string>
 
     <!-- Add lead -->
